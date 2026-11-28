@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: BarSpacing
-## Notes: Arranges Blizzard action bar buttons in a staggered QWERTY keyboard layout.
+## Notes: QWERTY-spaced Blizzard action bars with optional Shaman totem flyouts.
 ## Author: Tielc
-## Version: 0.12.0
+## Version: 0.13.0
 ## X-Category: Action Bars
 
 BarSpacing.lua

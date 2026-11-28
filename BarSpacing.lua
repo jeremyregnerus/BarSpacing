@@ -1,6 +1,6 @@
 
 -- BarSpacing - World of Warcraft: Forever
--- Version 0.12.0
+-- Version 0.13.0
 -- QWERTY action bar layout with optional Shaman totem flyouts.
 
 local listener = CreateFrame("Frame")
@@ -12,6 +12,12 @@ local scheduled = false
 -------------------------------------------
 
 local ENABLE_SHAMAN_TOTEMS = true
+
+-- Which original action button should Call of the Elements replace?
+-- "TILDE": Bar 1 Button 1 (`), leaving F5 usable for normal actions.
+-- "F5":    Bar 3 Button 1 (F5), leaving ` usable for normal actions.
+-- Changing this setting requires /reload.
+local CALL_OF_ELEMENTS_POSITION = "TILDE"
 
 -- Hide the original Totem Bar decoration and Recall button,
 -- without hiding the relocated elemental and Call buttons.
@@ -176,12 +182,33 @@ end
 -------------------------------------------
 
 -- F1-F4 use Bar 2, Buttons 9-12.
--- F5 uses Bar 3, Button 1; F6-F8 stay ordinary buttons.
+-- Call of the Elements replaces either ` or F5.
+local function CallReferenceButton()
+    if CALL_OF_ELEMENTS_POSITION == "TILDE" then
+        return Button(1, 1)
+    end
+    return Button(3, 1)
+end
+
+local function CallBindingAction()
+    if CALL_OF_ELEMENTS_POSITION == "TILDE" then
+        return "ACTIONBUTTON1"
+    end
+    return "MULTIACTIONBAR2BUTTON1"
+end
+
+local function CallFallbackKey()
+    if CALL_OF_ELEMENTS_POSITION == "TILDE" then
+        return "GRAVE"
+    end
+    return "F5"
+end
+
 local function FButton(position)
     if position <= 4 then
         return Button(2, position + 8)
     elseif position == 5 then
-        return Button(3, 1)
+        return CallReferenceButton()
     end
 end
 
@@ -270,9 +297,9 @@ local function UpdateTotemHotkey(button)
     local bindingAction
 
     if buttonName == "MultiCastSummonSpellButton" then
-        -- Call of the Elements occupies F5 (Bar 3, Button 1).
+        -- Call inherits the binding of the selected original slot.
         position = 5
-        bindingAction = "MULTIACTIONBAR2BUTTON1"
+        bindingAction = CallBindingAction()
     else
         -- All three Call pages have four elemental buttons.
         local actionIndex = tonumber(
@@ -294,7 +321,8 @@ local function UpdateTotemHotkey(button)
         or _G[reference:GetName() .. "HotKey"]
     if not referenceHotkey then return end
 
-    local key = GetBindingKey(bindingAction) or ("F" .. position)
+    local key = GetBindingKey(bindingAction)
+        or (position == 5 and CallFallbackKey() or ("F" .. position))
     local text = GetBindingText(key, 1)
     if not text or text == "" then
         text = key
@@ -375,16 +403,15 @@ local function BindTotemButton(position)
     end
 end
 
--- F5 inherits the original binding of Bar 3, Button 1.
--- This redirects the key to Blizzard's native Call button,
--- preserving its page-selection flyout on mouseover.
+-- The Call button inherits the keybinding of the selected slot,
+-- while retaining the native page-selection flyout on mouseover.
 local function BindCallButton()
     local summon = _G.MultiCastSummonSpellButton
     if not summon then return end
 
-    local key1, key2 = GetBindingKey("MULTIACTIONBAR2BUTTON1")
+    local key1, key2 = GetBindingKey(CallBindingAction())
     if not key1 and not key2 then
-        key1 = "F5"
+        key1 = CallFallbackKey()
     end
 
     if key1 then
@@ -512,8 +539,8 @@ local function ApplyShamanTotems()
         end
     end
 
-    -- F5: relocate the native Call button to Bar 3, Button 1.
-    -- Its native mouseover flyout selects Call presets.
+    -- Replace the selected original slot (either ` or F5) with
+    -- the native Call button. Its mouseover flyout selects Call presets.
     local summon = _G.MultiCastSummonSpellButton
     local callReference = FButton(5)
 
@@ -535,7 +562,7 @@ local function ApplyShamanTotems()
     ResizeTotemFlyouts()
     HideUnusedTotemBar()
 
-    -- Display F1-F5 labels after installing the bindings.
+    -- Display F1-F4 plus the Call button's inherited key label.
     UpdateAllTotemHotkeys()
 end
 
